@@ -3,10 +3,12 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function updateSession(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   // If Supabase credentials are not configured yet, let the request pass through
-  // so the user sees the guided Supabase setup instructions instead of a 500 error.
+  // so the app remains accessible in local preview mode.
   if (!url || !key || url.includes("your-project-ref")) {
     return NextResponse.next({ request });
   }
@@ -33,8 +35,9 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isLoginRoute = request.nextUrl.pathname.startsWith("/login");
+  const isHealthRoute = request.nextUrl.pathname.startsWith("/api/health");
 
-  if (!user && !isLoginRoute) {
+  if (!user && !isLoginRoute && !isHealthRoute) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = "/login";
     return NextResponse.redirect(loginUrl);
